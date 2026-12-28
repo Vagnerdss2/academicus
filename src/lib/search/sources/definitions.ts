@@ -11,11 +11,6 @@ export interface SourceDefinition {
   searchUrl: (query: string) => string;
 }
 
-const scopusQuery = (query: string): string =>
-  `https://www.scopus.com/results/results.uri?src=s&sot=b&sdt=b&s=${encodeURIComponent(
-    `TITLE-ABS-KEY(${query})`,
-  )}&origin=searchbasic`;
-
 export const SOURCE_DEFINITION_BY_ID: Record<SourceId, SourceDefinition> = {
   capes: {
     id: "capes",
@@ -47,14 +42,15 @@ export const SOURCE_DEFINITION_BY_ID: Record<SourceId, SourceDefinition> = {
     searchUrl: (query) =>
       `https://anais.anped.org.br/search/node?keys=${encodeURIComponent(query)}`,
   },
-  scopus: {
-    id: "scopus",
-    name: "Scopus",
+  "ufes-ppge": {
+    id: "ufes-ppge",
+    name: "PPGE/UFES",
     description:
-      "Base multidisciplinar da Elsevier com artigos, revisões e referências de diversas áreas do conhecimento.",
-    integration: "api-key",
-    supportedTypes: ["article"],
-    searchUrl: scopusQuery,
+      "Dissertações defendidas no Programa de Pós-Graduação em Educação da Universidade Federal do Espírito Santo (PPGE/UFES).",
+    integration: "api",
+    supportedTypes: ["thesis"],
+    searchUrl: () =>
+      "https://educacao.ufes.br/pt-br/pos-graduacao/PPGE/disserta%C3%A7%C3%B5es-defendidas",
   },
   scielo: {
     id: "scielo",
@@ -82,7 +78,7 @@ export const SOURCE_DEFINITIONS: readonly SourceDefinition[] = [
   SOURCE_DEFINITION_BY_ID.capes,
   SOURCE_DEFINITION_BY_ID.bdtd,
   SOURCE_DEFINITION_BY_ID.anped,
-  SOURCE_DEFINITION_BY_ID.scopus,
+  SOURCE_DEFINITION_BY_ID["ufes-ppge"],
   SOURCE_DEFINITION_BY_ID.scielo,
   SOURCE_DEFINITION_BY_ID["google-scholar"],
 ];

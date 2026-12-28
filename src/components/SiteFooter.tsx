@@ -4,8 +4,8 @@ export function SiteFooter() {
       <div className="container site-footer__inner">
         <p>
           <strong>Academicus</strong> — MVP de pesquisa acadêmica por tema.
-          Reúne BDTD, SciELO, CAPES, ANPEd, Scopus e Google Acadêmico em um só
-          lugar.
+          Reúne BDTD, SciELO, CAPES, ANPEd, PPGE/UFES e Google Acadêmico em um
+          só lugar.
         </p>
         <p className="site-footer__meta">
           Feito para leitura crítica, não para substituir as fontes originais.

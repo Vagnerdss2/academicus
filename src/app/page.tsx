@@ -36,8 +36,8 @@ export default function Home() {
           </h1>
           <p className="hero__lead">
             Um buscador para artigos de revista e teses/dissertações. Reúne
-            BDTD, SciELO, CAPES, ANPEd, Scopus e Google Acadêmico com filtros
-            de precisão e origem sempre visível.
+            BDTD, SciELO, CAPES, ANPEd, PPGE/UFES e Google Acadêmico com
+            filtros de precisão e origem sempre visível.
           </p>
 
           <SearchBar query="" variant="hero" inputId="home-search" />
@@ -84,7 +84,7 @@ export default function Home() {
             <div className="catalog-card__sources">
               <span>BDTD</span>
               <span>SciELO</span>
-              <span>Scopus</span>
+              <span>PPGE/UFES</span>
               <span>+3</span>
             </div>
             <div className="catalog-card__score">

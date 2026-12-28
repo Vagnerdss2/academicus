@@ -20,7 +20,7 @@ MVP de um aplicativo web para pesquisar publicações acadêmicas por tema, com 
 | **SciELO** | Ao vivo — Crossref, prefixo `10.1590` | Artigos SciELO Brasil; não faz scraping do site |
 | **CAPES (Periódicos)** | Ao vivo — página pública de busca do portal | Metadados dos artigos; texto completo conforme vínculo institucional |
 | **ANPEd** | Ao vivo — busca dos anais | Trabalhos por GT; ano derivado da reunião |
-| **Scopus** | Opcional — API Elsevier | Ativa com `SCOPUS_API_KEY`; sem chave vira link externo |
+| **PPGE/UFES** | Ao vivo — página pública de dissertações defendidas | Dissertações do Programa de Pós-Graduação em Educação da Ufes; sem chave |
 | **Google Acadêmico** | Opcional — SerpAPI | Ativa com `SERPAPI_API_KEY`; sem chave vira link externo |
 
 ## Stack
@@ -41,7 +41,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Abra <http://localhost:3000>. As chaves em `.env.local` são opcionais; sem elas, Scopus e Google Acadêmico aparecem como busca externa.
+Abra <http://localhost:3000>. A chave em `.env.local` é opcional; sem ela, o Google Acadêmico aparece como busca externa.
 
 ### Scripts
 
@@ -68,8 +68,9 @@ Copie `.env.example` para `.env.local`:
 
 | Variável | Uso |
 | --- | --- |
-| `SCOPUS_API_KEY` | Ativa a consulta ao vivo no Scopus (Elsevier) |
 | `SERPAPI_API_KEY` | Ativa a consulta ao vivo no Google Acadêmico via SerpAPI |
+
+A fonte Scopus foi removida do projeto e não é mais consultada.
 
 ## API
 
@@ -79,7 +80,7 @@ Parâmetros:
 
 - `q` (obrigatório): tema da busca (máx. 200 caracteres)
 - `type`: `all` (padrão), `article` ou `thesis`
-- `source`: pode repetir ou usar vírgula; IDs: `capes`, `bdtd`, `anped`, `scopus`, `scielo`, `google-scholar`. Omitir = todas
+- `source`: pode repetir ou usar vírgula; IDs: `capes`, `bdtd`, `anped`, `ufes-ppge`, `scielo`, `google-scholar`. Omitir = todas
 - `from` / `to`: ano mínimo/máximo
 - `strict`: `1` (padrão) exige todos os termos; `0` aceita correspondência parcial
 
@@ -124,8 +125,9 @@ tests/                    # testes unitários com fixtures e fetch falso
 - Sem autenticação, histórico de buscas, favoritos ou exportação.
 - A BDTD depende dos campos expostos pela API VuFind; nem todo registro traz resumo.
 - A cobertura SciELO via Crossref cobre o prefixo `10.1590` (SciELO Brasil); periódicos SciELO com outros prefixos podem ficar de fora.
-- Scopus e Google Acadêmico dependem de chaves próprias e das cotas/termos de uso de cada serviço; sem chave, não retornam resultados automáticos (o Google bloqueia scraping direto e o Scopus exige autenticação).
-- CAPES e ANPEd são consultadas por páginas públicas de busca (HTML), que podem mudar de estrutura ou ficar lentas; a ANPEd costuma responder em ~8–10 s.
+- O Google Acadêmico depende de chave própria e das cotas/termos de uso do SerpAPI; sem chave, não retorna resultados automáticos (o Google bloqueia scraping direto).
+- CAPES, ANPEd e PPGE/UFES são consultadas por páginas públicas (HTML), que podem mudar de estrutura ou ficar lentas; a ANPEd costuma responder em ~8–10 s.
+- O PPGE/UFES não tem busca por tema na listagem: o adapter baixa as 25 páginas de dissertações em paralelo, mantém o catálogo em cache de memória por 10 minutos e busca o detalhe (resumo e link do documento) só dos candidatos que casam pelo título.
 - Sem paginação: cada fonte retorna até 12 registros por consulta.
 
 ## Testes

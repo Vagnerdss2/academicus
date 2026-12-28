@@ -34,8 +34,8 @@ const scieloArticle = publicationForSource("scielo", {
   authors: ["Ana Silva"],
 });
 
-const scopusDuplicate = publicationForSource("scopus", {
-  id: "scopus:dup",
+const scholarDuplicate = publicationForSource("google-scholar", {
+  id: "google-scholar:dup",
   doi: "https://doi.org/10.1590/abc",
   title: "Educação inclusiva na escola pública",
   year: 2020,
@@ -43,8 +43,8 @@ const scopusDuplicate = publicationForSource("scopus", {
   authors: ["Ana Silva"],
 });
 
-const scopusUnique = publicationForSource("scopus", {
-  id: "scopus:unico",
+const scholarUnique = publicationForSource("google-scholar", {
+  id: "google-scholar:unico",
   doi: "10.1016/j.unico",
   title: "Educação inclusiva e tecnologias digitais",
   year: 2022,
@@ -64,7 +64,7 @@ const partialArticle = publicationForSource("scielo", {
 
 function twoSources(
   scieloPublications = [scieloArticle, partialArticle],
-  scopusPublications = [scopusDuplicate, scopusUnique],
+  scholarPublications = [scholarDuplicate, scholarUnique],
 ): SourceAdapter[] {
   return [
     fakeAdapter("scielo", {
@@ -72,10 +72,10 @@ function twoSources(
       state: "live",
       message: "SciELO ao vivo.",
     }),
-    fakeAdapter("scopus", {
-      publications: scopusPublications,
+    fakeAdapter("google-scholar", {
+      publications: scholarPublications,
       state: "live",
-      message: "Scopus ao vivo.",
+      message: "Google Acadêmico ao vivo.",
     }),
   ];
 }
@@ -83,7 +83,7 @@ function twoSources(
 describe("searchPublications", () => {
   it("agrega fontes, aplica precisão, deduplica por DOI e ordena por aderência", async () => {
     const response = await searchPublications(
-      makeCriteria({ sources: ["scielo", "scopus"] }),
+      makeCriteria({ sources: ["scielo", "google-scholar"] }),
       {
         adapters: twoSources(),
         fetchImpl: jsonFetch({}),
@@ -94,13 +94,15 @@ describe("searchPublications", () => {
 
     expect(response.results).toHaveLength(2);
     expect(response.results[0]?.id).toBe("scielo:10.1590/abc");
-    expect(response.results[0]?.sources).toEqual(["scielo", "scopus"]);
-    expect(response.results[1]?.id).toBe("scopus:unico");
+    expect(response.results[0]?.sources).toEqual(["scielo", "google-scholar"]);
+    expect(response.results[1]?.id).toBe("google-scholar:unico");
 
     const scieloReport = response.sources.find((source) => source.id === "scielo");
-    const scopusReport = response.sources.find((source) => source.id === "scopus");
+    const scholarReport = response.sources.find(
+      (source) => source.id === "google-scholar",
+    );
     expect(scieloReport).toMatchObject({ state: "live", count: 1 });
-    expect(scopusReport).toMatchObject({ state: "live", count: 2 });
+    expect(scholarReport).toMatchObject({ state: "live", count: 2 });
     expect(response.meta.fetchedCount).toBe(4);
     expect(response.meta.returnedCount).toBe(2);
     expect(response.meta.elapsedMs).toBe(0);
@@ -109,7 +111,7 @@ describe("searchPublications", () => {
 
   it("sem modo precisão, mantém resultados com correspondência parcial", async () => {
     const response = await searchPublications(
-      makeCriteria({ sources: ["scielo", "scopus"], strict: false }),
+      makeCriteria({ sources: ["scielo", "google-scholar"], strict: false }),
       {
         adapters: twoSources(),
         fetchImpl: jsonFetch({}),
@@ -229,14 +231,14 @@ describe("searchPublications", () => {
   it("isola falhas de uma fonte sem derrubar as demais", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const response = await searchPublications(
-      makeCriteria({ sources: ["scielo", "scopus"] }),
+      makeCriteria({ sources: ["scielo", "google-scholar"] }),
       {
         adapters: [
           fakeAdapter("scielo", () => Promise.reject(new Error("timeout"))),
-          fakeAdapter("scopus", {
-            publications: [scopusUnique],
+          fakeAdapter("google-scholar", {
+            publications: [scholarUnique],
             state: "live",
-            message: "Scopus ao vivo.",
+            message: "Google Acadêmico ao vivo.",
           }),
         ],
         fetchImpl: jsonFetch({}),
@@ -249,7 +251,9 @@ describe("searchPublications", () => {
       state: "error",
       count: 0,
     });
-    expect(response.sources.find((source) => source.id === "scopus")).toMatchObject({
+    expect(
+      response.sources.find((source) => source.id === "google-scholar"),
+    ).toMatchObject({
       state: "live",
       count: 1,
     });
@@ -259,7 +263,7 @@ describe("searchPublications", () => {
 
   it("preserva fontes externas e fontes que exigem chave", async () => {
     const response = await searchPublications(
-      makeCriteria({ sources: ["capes", "scopus"] }),
+      makeCriteria({ sources: ["capes", "google-scholar"] }),
       {
         adapters: [
           fakeAdapter("capes", {
@@ -267,10 +271,10 @@ describe("searchPublications", () => {
             state: "external",
             message: "Portal CAPES.",
           }),
-          fakeAdapter("scopus", {
+          fakeAdapter("google-scholar", {
             publications: [],
             state: "needs-key",
-            message: "Configure SCOPUS_API_KEY.",
+            message: "Configure SERPAPI_API_KEY.",
           }),
         ],
         fetchImpl: jsonFetch({}),
@@ -282,7 +286,7 @@ describe("searchPublications", () => {
     expect(response.results).toEqual([]);
     expect(response.sources.map(({ id, state, count }) => ({ id, state, count }))).toEqual([
       { id: "capes", state: "external", count: 0 },
-      { id: "scopus", state: "needs-key", count: 0 },
+      { id: "google-scholar", state: "needs-key", count: 0 },
     ]);
     expect(response.notice).toBeNull();
   });

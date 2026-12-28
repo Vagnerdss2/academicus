@@ -7,7 +7,7 @@ export const SOURCE_IDS = [
   "capes",
   "bdtd",
   "anped",
-  "scopus",
+  "ufes-ppge",
   "scielo",
   "google-scholar",
 ] as const;
