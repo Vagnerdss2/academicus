@@ -17,6 +17,7 @@ export function SiteHeader() {
         <nav className="site-nav" aria-label="Navegação principal">
           <Link href="/#buscar">Buscar</Link>
           <Link href="/#fontes">Fontes</Link>
+          <Link href="/anped">Reuniões ANPEd</Link>
           <Link href="/#precisao">Precisão</Link>
         </nav>
 

@@ -143,6 +143,12 @@ export default function Home() {
                 </div>
                 <h3>{source.name}</h3>
                 <p>{source.description}</p>
+                {source.id === "anped" ? (
+                  <Link className="source-card__link" href="/anped">
+                    Ver reuniões nacionais e regionais{" "}
+                    <span aria-hidden="true">→</span>
+                  </Link>
+                ) : null}
               </article>
             );
           })}

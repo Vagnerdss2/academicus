@@ -11,6 +11,7 @@ MVP de um aplicativo web para pesquisar publicações acadêmicas por tema, com 
 - Página de resultados renderizada no servidor (funciona sem JavaScript no cliente) e layout responsivo.
 - API JSON em `/api/search`.
 - Relatório por fonte: ao vivo, sem resultados, busca externa ou indisponível.
+- Catálogo `/anped` com as 41 reuniões nacionais (1978–2023) e as 20 regionais (2018–2024) da ANPEd, com links para anais e sites oficiais.
 
 ## Fontes e integração
 
@@ -19,7 +20,7 @@ MVP de um aplicativo web para pesquisar publicações acadêmicas por tema, com 
 | **BDTD** | Ao vivo — API pública VuFind | Teses e dissertações; inclui ano e resumo quando disponíveis |
 | **SciELO** | Ao vivo — Crossref, prefixo `10.1590` | Artigos SciELO Brasil; não faz scraping do site |
 | **CAPES (Periódicos)** | Ao vivo — página pública de busca do portal | Metadados dos artigos; texto completo conforme vínculo institucional |
-| **ANPEd** | Ao vivo — busca dos anais | Trabalhos por GT; ano derivado da reunião |
+| **ANPEd** | Ao vivo — busca dos anais | Trabalhos por GT; ano derivado da reunião; catálogo de reuniões nacionais e regionais em `/anped` |
 | **PPGE/UFES** | Ao vivo — página pública de dissertações defendidas | Dissertações do Programa de Pós-Graduação em Educação da Ufes; sem chave |
 | **Google Acadêmico** | Opcional — SerpAPI | Ativa com `SERPAPI_API_KEY`; sem chave vira link externo |
 
@@ -128,6 +129,7 @@ tests/                    # testes unitários com fixtures e fetch falso
 - O Google Acadêmico depende de chave própria e das cotas/termos de uso do SerpAPI; sem chave, não retorna resultados automáticos (o Google bloqueia scraping direto).
 - CAPES, ANPEd e PPGE/UFES são consultadas por páginas públicas (HTML), que podem mudar de estrutura ou ficar lentas; a ANPEd costuma responder em ~8–10 s.
 - O PPGE/UFES não tem busca por tema na listagem: o adapter baixa as 25 páginas de dissertações em paralelo, mantém o catálogo em cache de memória por 10 minutos e busca o detalhe (resumo e link do documento) só dos candidatos que casam pelo título.
+- O catálogo de reuniões da ANPEd em `/anped` usa dados curados em `src/lib/anped/meetings.ts`, conferidos em 28/12/2026 nas páginas oficiais de reuniões nacionais e regionais e no portal `anais.anped.org.br/regionais/`. Ao atualizar, revisar também as contagens e os testes.
 - Sem paginação: cada fonte retorna até 12 registros por consulta.
 
 ## Testes

@@ -36,7 +36,7 @@ export const SOURCE_DEFINITION_BY_ID: Record<SourceId, SourceDefinition> = {
     id: "anped",
     name: "ANPEd",
     description:
-      "Trabalhos apresentados nas Reuniões Nacionais da ANPEd, organizados por Grupo de Trabalho.",
+      "Trabalhos apresentados nas Reuniões Nacionais da ANPEd, com catálogo das edições nacionais e regionais.",
     integration: "api",
     supportedTypes: ["article"],
     searchUrl: (query) =>
