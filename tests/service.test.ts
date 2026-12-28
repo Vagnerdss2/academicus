@@ -1,0 +1,301 @@
+import { describe, expect, it, vi } from "vitest";
+import { searchPublications } from "@/lib/search/service";
+import { SOURCE_DEFINITION_BY_ID } from "@/lib/search/sources/definitions";
+import type {
+  AdapterOutput,
+  SourceAdapter,
+} from "@/lib/search/sources/types";
+import type { SourceId } from "@/lib/search/types";
+import {
+  jsonFetch,
+  makeCriteria,
+  publicationForSource,
+} from "./helpers";
+
+function fakeAdapter(
+  id: SourceId,
+  output: AdapterOutput | (() => Promise<AdapterOutput>),
+): SourceAdapter {
+  return {
+    definition: SOURCE_DEFINITION_BY_ID[id],
+    search:
+      typeof output === "function"
+        ? output
+        : () => Promise.resolve(output),
+  };
+}
+
+const scieloArticle = publicationForSource("scielo", {
+  id: "scielo:10.1590/abc",
+  doi: "10.1590/abc",
+  title: "Educação inclusiva na escola pública",
+  year: 2020,
+  keywords: ["educação inclusiva"],
+  authors: ["Ana Silva"],
+});
+
+const scopusDuplicate = publicationForSource("scopus", {
+  id: "scopus:dup",
+  doi: "https://doi.org/10.1590/abc",
+  title: "Educação inclusiva na escola pública",
+  year: 2020,
+  keywords: ["educação inclusiva"],
+  authors: ["Ana Silva"],
+});
+
+const scopusUnique = publicationForSource("scopus", {
+  id: "scopus:unico",
+  doi: "10.1016/j.unico",
+  title: "Educação inclusiva e tecnologias digitais",
+  year: 2022,
+  keywords: [],
+  authors: ["Bruno Souza"],
+});
+
+const partialArticle = publicationForSource("scielo", {
+  id: "scielo:parcial",
+  doi: "10.1590/parcial",
+  title: "Educação básica no Brasil",
+  year: 2021,
+  abstract: "Políticas educacionais em debate.",
+  keywords: ["educação"],
+  authors: ["Bruno Souza"],
+});
+
+function twoSources(
+  scieloPublications = [scieloArticle, partialArticle],
+  scopusPublications = [scopusDuplicate, scopusUnique],
+): SourceAdapter[] {
+  return [
+    fakeAdapter("scielo", {
+      publications: scieloPublications,
+      state: "live",
+      message: "SciELO ao vivo.",
+    }),
+    fakeAdapter("scopus", {
+      publications: scopusPublications,
+      state: "live",
+      message: "Scopus ao vivo.",
+    }),
+  ];
+}
+
+describe("searchPublications", () => {
+  it("agrega fontes, aplica precisão, deduplica por DOI e ordena por aderência", async () => {
+    const response = await searchPublications(
+      makeCriteria({ sources: ["scielo", "scopus"] }),
+      {
+        adapters: twoSources(),
+        fetchImpl: jsonFetch({}),
+        env: {},
+        now: () => 1000,
+      },
+    );
+
+    expect(response.results).toHaveLength(2);
+    expect(response.results[0]?.id).toBe("scielo:10.1590/abc");
+    expect(response.results[0]?.sources).toEqual(["scielo", "scopus"]);
+    expect(response.results[1]?.id).toBe("scopus:unico");
+
+    const scieloReport = response.sources.find((source) => source.id === "scielo");
+    const scopusReport = response.sources.find((source) => source.id === "scopus");
+    expect(scieloReport).toMatchObject({ state: "live", count: 1 });
+    expect(scopusReport).toMatchObject({ state: "live", count: 2 });
+    expect(response.meta.fetchedCount).toBe(4);
+    expect(response.meta.returnedCount).toBe(2);
+    expect(response.meta.elapsedMs).toBe(0);
+    expect(response.notice).toBeNull();
+  });
+
+  it("sem modo precisão, mantém resultados com correspondência parcial", async () => {
+    const response = await searchPublications(
+      makeCriteria({ sources: ["scielo", "scopus"], strict: false }),
+      {
+        adapters: twoSources(),
+        fetchImpl: jsonFetch({}),
+        env: {},
+      },
+    );
+
+    expect(response.results).toHaveLength(3);
+    const partial = response.results.find(
+      (publication) => publication.id === "scielo:parcial",
+    );
+    expect(partial?.matchedTerms).toEqual(["educacao"]);
+    expect(response.meta.returnedCount).toBe(3);
+  });
+
+  it("avisa quando o modo precisão elimina todos os resultados", async () => {
+    const response = await searchPublications(
+      makeCriteria({ sources: ["scielo"] }),
+      {
+        adapters: [fakeAdapter("scielo", {
+          publications: [partialArticle],
+          state: "live",
+          message: "SciELO ao vivo.",
+        })],
+        fetchImpl: jsonFetch({}),
+        env: {},
+      },
+    );
+
+    expect(response.results).toEqual([]);
+    expect(response.notice).toContain("Desative o modo precisão");
+    expect(response.sources[0]).toMatchObject({
+      id: "scielo",
+      state: "empty",
+      count: 0,
+      message:
+        "Há resultados na fonte, mas nenhum atendeu aos filtros de precisão.",
+    });
+  });
+
+  it("pula fontes que não cobrem o tipo e aplica o filtro de ano", async () => {
+    const scieloSearch = vi.fn(() =>
+      Promise.resolve<AdapterOutput>({
+        publications: [scieloArticle],
+        state: "live",
+        message: "SciELO ao vivo.",
+      }),
+    );
+    const bdtdAdapter = fakeAdapter("bdtd", {
+      publications: [
+        publicationForSource("bdtd", {
+          id: "bdtd:2020",
+          title: "Educação inclusiva e formação docente",
+          type: "thesis",
+          year: 2020,
+          venue: null,
+          doi: null,
+          url: "https://bdtd.ibict.br/vufind/Record/2020",
+        }),
+        publicationForSource("bdtd", {
+          id: "bdtd:2018",
+          title: "Educação inclusiva em 2018",
+          type: "thesis",
+          year: 2018,
+          venue: null,
+          doi: null,
+          url: "https://bdtd.ibict.br/vufind/Record/2018",
+        }),
+        publicationForSource("bdtd", {
+          id: "bdtd:sem-ano",
+          title: "Educação inclusiva sem ano informado",
+          type: "thesis",
+          year: null,
+          venue: null,
+          doi: null,
+          url: "https://bdtd.ibict.br/vufind/Record/sem-ano",
+        }),
+      ],
+      state: "live",
+      message: "BDTD ao vivo.",
+    });
+
+    const response = await searchPublications(
+      makeCriteria({
+        sources: ["scielo", "bdtd"],
+        type: "thesis",
+        yearFrom: 2019,
+        yearTo: 2021,
+      }),
+      {
+        adapters: [
+          {
+            definition: SOURCE_DEFINITION_BY_ID.scielo,
+            search: scieloSearch,
+          },
+          bdtdAdapter,
+        ],
+        fetchImpl: jsonFetch({}),
+        env: {},
+      },
+    );
+
+    expect(scieloSearch).not.toHaveBeenCalled();
+    expect(response.results).toHaveLength(1);
+    expect(response.results[0]?.id).toBe("bdtd:2020");
+    expect(response.sources.find((source) => source.id === "scielo")).toMatchObject({
+      state: "skipped",
+      count: 0,
+    });
+    expect(response.sources.find((source) => source.id === "bdtd")).toMatchObject({
+      state: "live",
+      count: 1,
+    });
+    expect(response.meta.fetchedCount).toBe(3);
+  });
+
+  it("isola falhas de uma fonte sem derrubar as demais", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    const response = await searchPublications(
+      makeCriteria({ sources: ["scielo", "scopus"] }),
+      {
+        adapters: [
+          fakeAdapter("scielo", () => Promise.reject(new Error("timeout"))),
+          fakeAdapter("scopus", {
+            publications: [scopusUnique],
+            state: "live",
+            message: "Scopus ao vivo.",
+          }),
+        ],
+        fetchImpl: jsonFetch({}),
+        env: {},
+      },
+    );
+
+    expect(response.results).toHaveLength(1);
+    expect(response.sources.find((source) => source.id === "scielo")).toMatchObject({
+      state: "error",
+      count: 0,
+    });
+    expect(response.sources.find((source) => source.id === "scopus")).toMatchObject({
+      state: "live",
+      count: 1,
+    });
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
+  });
+
+  it("preserva fontes externas e fontes que exigem chave", async () => {
+    const response = await searchPublications(
+      makeCriteria({ sources: ["capes", "scopus"] }),
+      {
+        adapters: [
+          fakeAdapter("capes", {
+            publications: [],
+            state: "external",
+            message: "Portal CAPES.",
+          }),
+          fakeAdapter("scopus", {
+            publications: [],
+            state: "needs-key",
+            message: "Configure SCOPUS_API_KEY.",
+          }),
+        ],
+        fetchImpl: jsonFetch({}),
+        env: {},
+        now: () => 500,
+      },
+    );
+
+    expect(response.results).toEqual([]);
+    expect(response.sources.map(({ id, state, count }) => ({ id, state, count }))).toEqual([
+      { id: "capes", state: "external", count: 0 },
+      { id: "scopus", state: "needs-key", count: 0 },
+    ]);
+    expect(response.notice).toBeNull();
+  });
+
+  it("orienta quando nenhuma fonte foi selecionada", async () => {
+    const response = await searchPublications(
+      makeCriteria({ sources: [] }),
+      { adapters: [], fetchImpl: jsonFetch({}), env: {} },
+    );
+
+    expect(response.results).toEqual([]);
+    expect(response.sources).toEqual([]);
+    expect(response.notice).toContain("Selecione ao menos uma fonte");
+    expect(response.meta.sourcesRequested).toEqual([]);
+  });
+});
