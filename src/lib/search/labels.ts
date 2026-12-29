@@ -25,6 +25,30 @@ export const SORT_LABELS: Record<SortKey, string> = {
   type: "Tipo de publicação",
 };
 
+export const SORT_ORDER_NOTES: Record<
+  SortKey,
+  { title: string; detail: string }
+> = {
+  relevance: {
+    title: "Ordenado por aderência ao tema.",
+    detail: "Título, palavras-chave e resumo têm pesos diferentes.",
+  },
+  date: {
+    title: "Ordenado por data.",
+    detail: "Publicações mais recentes primeiro; sem ano vão para o fim.",
+  },
+  source: {
+    title: "Ordenado por fonte.",
+    detail:
+      "Resultados da mesma fonte ficam juntos; dentro do grupo, maior aderência ao tema.",
+  },
+  type: {
+    title: "Ordenado por tipo de publicação.",
+    detail:
+      "Artigos de revista primeiro, depois teses e dissertações; dentro de cada tipo, maior aderência ao tema.",
+  },
+};
+
 export const MATCH_FIELD_LABELS: Record<MatchField, string> = {
   title: "título",
   keywords: "palavras-chave",

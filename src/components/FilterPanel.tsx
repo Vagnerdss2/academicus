@@ -1,3 +1,4 @@
+import { SortHiddenInput } from "@/components/SortState";
 import {
   INTEGRATION_LABELS,
   TYPE_LABELS,
@@ -40,9 +41,7 @@ export function FilterPanel({
 
       <form action="/buscar" method="get" key={formKey}>
         <input type="hidden" name="q" value={criteria.query} />
-        {criteria.sort !== "relevance" ? (
-          <input type="hidden" name="sort" value={criteria.sort} />
-        ) : null}
+        <SortHiddenInput />
 
         <fieldset className="filter-group">
           <legend>Tipo de publicação</legend>
