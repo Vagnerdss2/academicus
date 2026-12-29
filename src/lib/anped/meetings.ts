@@ -14,6 +14,8 @@ export interface AnpedNationalMeeting {
   period: string;
   year: number;
   siteUrl: string | null;
+  /** Página oficial dos anais da edição, quando o site próprio não está disponível. */
+  anaisUrl?: string;
 }
 
 export interface AnpedRegionalMeeting {
@@ -37,14 +39,16 @@ export const ANPED_NATIONAL_MEETINGS: readonly AnpedNationalMeeting[] = [
     location: "Belém (PA)",
     period: "Outubro de 2021",
     year: 2021,
-    siteUrl: "https://40reuniao.anped.org.br/",
+    siteUrl: null,
+    anaisUrl: "https://anais.anped.org.br/40reuniao",
   },
   {
     edition: 39,
     location: "Niterói (RJ)",
     period: "Outubro de 2019",
     year: 2019,
-    siteUrl: "http://39.reuniao.anped.org.br/",
+    siteUrl: null,
+    anaisUrl: "https://anais.anped.org.br/39reuniao",
   },
   {
     edition: 38,
@@ -86,7 +90,7 @@ export const ANPED_NATIONAL_MEETINGS: readonly AnpedNationalMeeting[] = [
     location: "Caxambu (MG)",
     period: "Outubro de 2010",
     year: 2010,
-    siteUrl: "http://33reuniao.anped.org.br/",
+    siteUrl: null,
   },
   {
     edition: 32,

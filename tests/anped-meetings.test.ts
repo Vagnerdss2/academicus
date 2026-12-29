@@ -26,7 +26,22 @@ describe("catálogo de reuniões da ANPEd", () => {
     });
     expect(
       ANPED_NATIONAL_MEETINGS.filter((meeting) => meeting.siteUrl !== null),
-    ).toHaveLength(19);
+    ).toHaveLength(16);
+    expect(
+      ANPED_NATIONAL_MEETINGS.find((meeting) => meeting.edition === 39),
+    ).toMatchObject({
+      siteUrl: null,
+      anaisUrl: "https://anais.anped.org.br/39reuniao",
+    });
+    expect(
+      ANPED_NATIONAL_MEETINGS.find((meeting) => meeting.edition === 40),
+    ).toMatchObject({
+      siteUrl: null,
+      anaisUrl: "https://anais.anped.org.br/40reuniao",
+    });
+    expect(
+      ANPED_NATIONAL_MEETINGS.find((meeting) => meeting.edition === 33),
+    ).toMatchObject({ siteUrl: null });
   });
 
   it("lista as 20 reuniões regionais, quatro por região", () => {
@@ -67,6 +82,12 @@ describe("catálogo de reuniões da ANPEd", () => {
         expect(new URL(meeting.siteUrl).hostname).toMatch(
           /(^|\.)anped\.org\.br$/,
         );
+      }
+      if (meeting.anaisUrl) {
+        const url = new URL(meeting.anaisUrl);
+        expect(url.protocol).toBe("https:");
+        expect(url.hostname).toBe("anais.anped.org.br");
+        expect(url.pathname).toBe(`/${meeting.edition}reuniao`);
       }
     }
   });

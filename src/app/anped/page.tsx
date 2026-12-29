@@ -153,11 +153,14 @@ export default function AnpedMeetingsPage() {
               ) : (
                 <a
                   className="anped-card__link anped-card__link--muted"
-                  href={ANPED_NATIONAL_ANAIS_URL}
+                  href={meeting.anaisUrl ?? ANPED_NATIONAL_ANAIS_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                 >
-                  Anais da ANPEd <span aria-hidden="true">↗</span>
+                  {meeting.anaisUrl
+                    ? `Anais da ${meeting.edition}ª edição`
+                    : "Anais da ANPEd"}{" "}
+                  <span aria-hidden="true">↗</span>
                 </a>
               )}
             </li>
