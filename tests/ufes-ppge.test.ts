@@ -167,7 +167,7 @@ describe("registro de fontes", () => {
     const ids = SOURCE_DEFINITIONS.map((source) => source.id);
     expect(ids).toContain("ufes-ppge");
     expect(ids).not.toContain("scopus");
-    expect(SOURCE_DEFINITIONS).toHaveLength(6);
+    expect(SOURCE_DEFINITIONS).toHaveLength(7);
     expect(
       SOURCE_DEFINITIONS.find((source) => source.id === "ufes-ppge"),
     ).toMatchObject({

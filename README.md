@@ -22,6 +22,7 @@ MVP de um aplicativo web para pesquisar publicações acadêmicas por tema, com 
 | **CAPES (Periódicos)** | Ao vivo — página pública de busca do portal | Metadados dos artigos; texto completo conforme vínculo institucional |
 | **ANPEd** | Ao vivo — busca dos anais | Trabalhos por GT; ano derivado da reunião; catálogo de reuniões nacionais e regionais em `/anped` |
 | **PPGE/UFES** | Ao vivo — página pública de dissertações defendidas | Dissertações do Programa de Pós-Graduação em Educação da Ufes; sem chave |
+| **Repositório UFES** | Ao vivo — API REST do DSpace 7 | Artigos, teses, dissertações e monografias de todos os cursos da UFES; sem chave |
 | **Google Acadêmico** | Opcional — SerpAPI | Ativa com `SERPAPI_API_KEY`; sem chave vira link externo |
 
 ## Stack
@@ -81,7 +82,7 @@ Parâmetros:
 
 - `q` (obrigatório): tema da busca (máx. 200 caracteres)
 - `type`: `all` (padrão), `article` ou `thesis`
-- `source`: pode repetir ou usar vírgula; IDs: `capes`, `bdtd`, `anped`, `ufes-ppge`, `scielo`, `google-scholar`. Omitir = todas
+- `source`: pode repetir ou usar vírgula; IDs: `capes`, `bdtd`, `anped`, `ufes-ppge`, `ufes-repositorio`, `scielo`, `google-scholar`. Omitir = todas
 - `from` / `to`: ano mínimo/máximo
 - `strict`: `1` (padrão) exige todos os termos; `0` aceita correspondência parcial
 - `sort`: `relevance` (padrão), `date`, `source` ou `type`. Em `date`, publicações sem ano vão para o fim; em `source`, os resultados ficam agrupados na ordem das fontes e, dentro do grupo, por aderência; em `type`, artigos de revista vêm antes de teses/dissertações.
@@ -130,6 +131,7 @@ tests/                    # testes unitários com fixtures e fetch falso
 - O Google Acadêmico depende de chave própria e das cotas/termos de uso do SerpAPI; sem chave, não retorna resultados automáticos (o Google bloqueia scraping direto).
 - CAPES, ANPEd e PPGE/UFES são consultadas por páginas públicas (HTML), que podem mudar de estrutura ou ficar lentas; a ANPEd costuma responder em ~8–10 s.
 - O PPGE/UFES não tem busca por tema na listagem: o adapter baixa as 25 páginas de dissertações em paralelo, mantém o catálogo em cache de memória por 10 minutos e busca o detalhe (resumo e link do documento) só dos candidatos que casam pelo título.
+- O Repositório UFES é consultado pela API pública do DSpace, que pode levar alguns segundos para responder; livros, relatórios técnicos e outros tipos fora de artigo e tese/dissertação são descartados.
 - O catálogo de reuniões da ANPEd em `/anped` usa dados curados em `src/lib/anped/meetings.ts`, conferidos em 28/12/2026 nas páginas oficiais de reuniões nacionais e regionais e no portal `anais.anped.org.br/regionais/`. Ao atualizar, revisar também as contagens e os testes.
 - Sem paginação: cada fonte retorna até 12 registros por consulta.
 

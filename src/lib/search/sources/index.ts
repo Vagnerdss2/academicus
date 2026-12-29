@@ -5,6 +5,7 @@ import { SOURCE_DEFINITIONS } from "./definitions";
 import { googleScholarAdapter } from "./google-scholar";
 import { scieloAdapter } from "./scielo";
 import { ufesPpgeAdapter } from "./ufes-ppge";
+import { ufesRepositorioAdapter } from "./ufes-repositorio";
 import type { SourceAdapter } from "./types";
 import type { SourceId } from "../types";
 
@@ -13,6 +14,7 @@ const ADAPTER_BY_ID: Record<SourceId, SourceAdapter> = {
   bdtd: bdtdAdapter,
   anped: anpedAdapter,
   "ufes-ppge": ufesPpgeAdapter,
+  "ufes-repositorio": ufesRepositorioAdapter,
   scielo: scieloAdapter,
   "google-scholar": googleScholarAdapter,
 };

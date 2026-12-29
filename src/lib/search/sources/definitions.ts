@@ -52,6 +52,16 @@ export const SOURCE_DEFINITION_BY_ID: Record<SourceId, SourceDefinition> = {
     searchUrl: () =>
       "https://educacao.ufes.br/pt-br/pos-graduacao/PPGE/disserta%C3%A7%C3%B5es-defendidas",
   },
+  "ufes-repositorio": {
+    id: "ufes-repositorio",
+    name: "Repositório UFES",
+    description:
+      "Artigos, teses, dissertações e monografias de todos os cursos da Universidade Federal do Espírito Santo, depositados no Repositório Institucional da UFES.",
+    integration: "api",
+    supportedTypes: ["article", "thesis"],
+    searchUrl: (query) =>
+      `https://repositorio.ufes.br/search?query=${encodeURIComponent(query)}`,
+  },
   scielo: {
     id: "scielo",
     name: "SciELO",
@@ -79,6 +89,7 @@ export const SOURCE_DEFINITIONS: readonly SourceDefinition[] = [
   SOURCE_DEFINITION_BY_ID.bdtd,
   SOURCE_DEFINITION_BY_ID.anped,
   SOURCE_DEFINITION_BY_ID["ufes-ppge"],
+  SOURCE_DEFINITION_BY_ID["ufes-repositorio"],
   SOURCE_DEFINITION_BY_ID.scielo,
   SOURCE_DEFINITION_BY_ID["google-scholar"],
 ];

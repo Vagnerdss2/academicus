@@ -21,7 +21,7 @@ export function SiteHeader() {
           <Link href="/#precisao">Precisão</Link>
         </nav>
 
-        <span className="header-badge">MVP · 6 fontes</span>
+        <span className="header-badge">MVP · 7 fontes</span>
       </div>
     </header>
   );
