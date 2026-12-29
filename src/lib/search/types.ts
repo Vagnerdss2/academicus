@@ -3,6 +3,10 @@ export const PUBLICATION_TYPES = ["article", "thesis"] as const;
 export type PublicationType = (typeof PUBLICATION_TYPES)[number];
 export type PublicationTypeFilter = "all" | PublicationType;
 
+export const SORT_KEYS = ["relevance", "date", "source", "type"] as const;
+
+export type SortKey = (typeof SORT_KEYS)[number];
+
 export const SOURCE_IDS = [
   "capes",
   "bdtd",
@@ -68,6 +72,7 @@ export interface SearchMeta {
   strict: boolean;
   type: PublicationTypeFilter;
   sourcesRequested: SourceId[];
+  sort: SortKey;
 }
 
 export interface SearchResponse {
@@ -86,6 +91,7 @@ export interface SearchCriteria {
   yearFrom: number | null;
   yearTo: number | null;
   strict: boolean;
+  sort: SortKey;
 }
 
 export function isSourceId(value: string): value is SourceId {

@@ -20,6 +20,18 @@ describe("parseSearchCriteria", () => {
     expect(criteria.strict).toBe(true);
     expect(criteria.yearFrom).toBeNull();
     expect(criteria.yearTo).toBeNull();
+    expect(criteria.sort).toBe("relevance");
+  });
+
+  it("lê a ordenação escolhida e cai na relevância para valor inválido", () => {
+    for (const sort of ["relevance", "date", "source", "type"] as const) {
+      expect(
+        parseSearchCriteria(new URLSearchParams(`q=tema&sort=${sort}`)).sort,
+      ).toBe(sort);
+    }
+    expect(
+      parseSearchCriteria(new URLSearchParams("q=tema&sort=nada")).sort,
+    ).toBe("relevance");
   });
 
   it("lê fontes explícitas e distingue seleção vazia", () => {
@@ -99,6 +111,21 @@ describe("criteriaToSearchParams", () => {
     expect(params.get("filtered")).toBe("1");
     expect(params.get("strict")).toBe("0");
     expect(roundTrip).toEqual(criteria);
+  });
+
+  it("só inclui sort na URL quando não é a ordenação padrão", () => {
+    const defaultParams = criteriaToSearchParams(makeCriteria({ query: "tema" }));
+    expect(defaultParams.get("sort")).toBeNull();
+
+    const byDate = makeCriteria({
+      query: "tema",
+      sort: "date",
+      sources: ["scielo"],
+      strict: false,
+    });
+    const params = criteriaToSearchParams(byDate);
+    expect(params.get("sort")).toBe("date");
+    expect(parseSearchCriteria(params)).toEqual(byDate);
   });
 });
 

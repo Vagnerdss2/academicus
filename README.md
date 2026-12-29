@@ -6,7 +6,7 @@ MVP de um aplicativo web para pesquisar publicações acadêmicas por tema, com 
 
 - Busca por tema com frases entre aspas, exclusão de termos (`-termo`) e remoção de acentos/palavras vazias.
 - Filtros por tipo de publicação (artigo ou tese/dissertação), intervalo de anos, fonte e **modo precisão** (exige todos os termos).
-- Ranking por aderência: título tem mais peso que palavras-chave, resumo e metadados.
+- Ranking por aderência: título tem mais peso que palavras-chave, resumo e metadados. A ordem pode ser trocada por **data** (mais recentes primeiro), **fonte** ou **tipo de publicação**.
 - Deduplicação por DOI/título e indicação dos campos que casaram com a busca.
 - Página de resultados renderizada no servidor (funciona sem JavaScript no cliente) e layout responsivo.
 - API JSON em `/api/search`.
@@ -84,21 +84,22 @@ Parâmetros:
 - `source`: pode repetir ou usar vírgula; IDs: `capes`, `bdtd`, `anped`, `ufes-ppge`, `scielo`, `google-scholar`. Omitir = todas
 - `from` / `to`: ano mínimo/máximo
 - `strict`: `1` (padrão) exige todos os termos; `0` aceita correspondência parcial
+- `sort`: `relevance` (padrão), `date`, `source` ou `type`. Em `date`, publicações sem ano vão para o fim; em `source`, os resultados ficam agrupados na ordem das fontes e, dentro do grupo, por aderência; em `type`, artigos de revista vêm antes de teses/dissertações.
 
 Exemplo:
 
 ```bash
-curl "http://localhost:3000/api/search?q=educa%C3%A7%C3%A3o%20inclusiva&source=bdtd&source=scielo"
+curl "http://localhost:3000/api/search?q=educa%C3%A7%C3%A3o%20inclusiva&source=bdtd&source=scielo&sort=date"
 ```
 
-A resposta inclui `query`, `parsed` (termos, frases e exclusões), `results`, `sources` (estado e mensagem de cada fonte), `meta` e `notice`.
+A resposta inclui `query`, `parsed` (termos, frases e exclusões), `results`, `sources` (estado e mensagem de cada fonte), `meta` (com o `sort` aplicado) e `notice`.
 
 ## Como a precisão funciona
 
 1. `src/lib/search/query.ts` normaliza a consulta, remove stop words, interpreta frases entre aspas e exclusões.
 2. Os adapters em `src/lib/search/sources/` consultam cada fonte em paralelo; falhas ficam isoladas por fonte.
 3. `src/lib/search/scoring.ts` pontua cada resultado por campo e aplica o modo precisão e os termos excluídos.
-4. `src/lib/search/service.ts` deduplica por DOI ou título/ano, ordena por score e monta os relatórios de fonte.
+4. `src/lib/search/service.ts` deduplica por DOI ou título/ano, ordena conforme o `sort` escolhido (aderência por padrão, data, fonte ou tipo) e monta os relatórios de fonte.
 5. A interface em `src/app/` é composta por Server Components; `/buscar` usa `Suspense` + `await io()` para manter o shell estático com Cache Components.
 
 ## Estrutura

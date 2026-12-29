@@ -4,13 +4,16 @@ import { scorePublication } from "./scoring";
 import { SOURCE_ADAPTERS } from "./sources";
 import { SOURCE_DEFINITION_BY_ID } from "./sources/definitions";
 import type { SourceAdapter, SourceSearchContext } from "./sources/types";
+import { SOURCE_IDS } from "./types";
 import type {
   MatchField,
   ParsedQuerySummary,
   Publication,
   PublicationDraft,
+  PublicationType,
   SearchCriteria,
   SearchResponse,
+  SortKey,
   SourceId,
   SourceReport,
   SourceState,
@@ -24,6 +27,11 @@ const MATCH_FIELD_ORDER: readonly MatchField[] = [
   "abstract",
   "meta",
 ];
+
+const TYPE_ORDER: Record<PublicationType, number> = {
+  article: 0,
+  thesis: 1,
+};
 
 export interface SearchDependencies {
   adapters?: readonly SourceAdapter[];
@@ -87,6 +95,7 @@ function buildEmptyCriteriaResponse(
       strict: criteria.strict,
       type: criteria.type,
       sourcesRequested: criteria.sources,
+      sort: criteria.sort,
     },
     notice,
   };
@@ -103,7 +112,9 @@ function mergeMatches(
   target: Publication,
   incoming: Publication,
 ): void {
-  target.sources = unique([...target.sources, ...incoming.sources]);
+  target.sources = SOURCE_IDS.filter(
+    (id) => target.sources.includes(id) || incoming.sources.includes(id),
+  );
   target.score = Math.max(target.score, incoming.score);
   target.matchedFields = MATCH_FIELD_ORDER.filter(
     (field) =>
@@ -167,20 +178,52 @@ function deduplicatePublications(candidates: readonly Publication[]): Publicatio
   return merged;
 }
 
-function comparePublications(a: Publication, b: Publication): number {
+function compareYearsDescending(a: Publication, b: Publication): number {
+  if (a.year === b.year) {
+    return 0;
+  }
+  if (a.year === null) {
+    return 1;
+  }
+  if (b.year === null) {
+    return -1;
+  }
+  return b.year - a.year;
+}
+
+function compareByRelevance(a: Publication, b: Publication): number {
   if (b.score !== a.score) {
     return b.score - a.score;
   }
-  if (a.year !== b.year) {
-    if (a.year === null) {
-      return 1;
-    }
-    if (b.year === null) {
-      return -1;
-    }
-    return b.year - a.year;
+  const yearOrder = compareYearsDescending(a, b);
+  if (yearOrder !== 0) {
+    return yearOrder;
   }
   return a.title.localeCompare(b.title, "pt-BR");
+}
+
+function primarySourceRank(publication: Publication): number {
+  const first = publication.sources[0];
+  return first ? SOURCE_IDS.indexOf(first) : SOURCE_IDS.length;
+}
+
+function compareBySort(a: Publication, b: Publication, sort: SortKey): number {
+  if (sort === "date") {
+    return compareYearsDescending(a, b) || compareByRelevance(a, b);
+  }
+  if (sort === "source") {
+    return (
+      primarySourceRank(a) - primarySourceRank(b) ||
+      compareByRelevance(a, b)
+    );
+  }
+  if (sort === "type") {
+    return (
+      TYPE_ORDER[a.type] - TYPE_ORDER[b.type] ||
+      compareByRelevance(a, b)
+    );
+  }
+  return compareByRelevance(a, b);
 }
 
 function toSourceReports(
@@ -337,7 +380,9 @@ export async function searchPublications(
     }
   }
 
-  const results = deduplicatePublications(candidates).sort(comparePublications);
+  const results = deduplicatePublications(candidates).sort((a, b) =>
+    compareBySort(a, b, criteria.sort),
+  );
   const queryForLinks = parsed.remoteQuery || criteria.query;
   const sources = toSourceReports(outputs, results, queryForLinks);
 
@@ -359,6 +404,7 @@ export async function searchPublications(
       strict: criteria.strict,
       type: criteria.type,
       sourcesRequested: criteria.sources,
+      sort: criteria.sort,
     },
     notice,
   };

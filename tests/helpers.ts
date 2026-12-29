@@ -17,6 +17,7 @@ export function makeCriteria(
     yearFrom: null,
     yearTo: null,
     strict: true,
+    sort: "relevance",
     ...overrides,
   };
 }

@@ -5,7 +5,7 @@ import type {
   AdapterOutput,
   SourceAdapter,
 } from "@/lib/search/sources/types";
-import type { SourceId } from "@/lib/search/types";
+import type { PublicationDraft, SourceId } from "@/lib/search/types";
 import {
   jsonFetch,
   makeCriteria,
@@ -301,5 +301,176 @@ describe("searchPublications", () => {
     expect(response.sources).toEqual([]);
     expect(response.notice).toContain("Selecione ao menos uma fonte");
     expect(response.meta.sourcesRequested).toEqual([]);
+    expect(response.meta.sort).toBe("relevance");
+  });
+
+  it("mantém as fontes do resultado na ordem canônica mesmo com pedido invertido", async () => {
+    const response = await searchPublications(
+      makeCriteria({
+        sources: ["google-scholar", "scielo"],
+        sort: "source",
+      }),
+      {
+        adapters: twoSources(),
+        fetchImpl: jsonFetch({}),
+        env: {},
+      },
+    );
+
+    expect(response.results).toHaveLength(2);
+    const merged = response.results.find((publication) =>
+      publication.doi?.endsWith("10.1590/abc"),
+    );
+    expect(merged?.sources).toEqual(["scielo", "google-scholar"]);
+    expect(response.results[0]?.sources[0]).toBe("scielo");
+    expect(response.results[1]?.sources[0]).toBe("google-scholar");
+  });
+});
+
+function sortingSources(): SourceAdapter[] {
+  const live = (publications: PublicationDraft[]): AdapterOutput => ({
+    publications,
+    state: "live",
+    message: "Ao vivo.",
+  });
+
+  return [
+    fakeAdapter(
+      "bdtd",
+      live([
+        publicationForSource("bdtd", {
+          id: "bdtd:2022",
+          doi: null,
+          title: "Educação inclusiva: dissertação de 2022",
+          year: 2022,
+          venue: null,
+          abstract: null,
+          url: "https://bdtd.ibict.br/vufind/Record/2022",
+          keywords: ["educação inclusiva"],
+          type: "thesis",
+        }),
+        publicationForSource("bdtd", {
+          id: "bdtd:sem-ano",
+          doi: null,
+          title: "Educação inclusiva: dissertação sem ano",
+          year: null,
+          venue: null,
+          abstract: null,
+          url: "https://bdtd.ibict.br/vufind/Record/sem-ano",
+          keywords: [],
+          type: "thesis",
+        }),
+      ]),
+    ),
+    fakeAdapter(
+      "anped",
+      live([
+        publicationForSource("anped", {
+          id: "anped:2021",
+          doi: null,
+          title: "Educação inclusiva: trabalho da ANPEd de 2021",
+          year: 2021,
+          venue: "Anais da ANPEd",
+          abstract: null,
+          url: "https://anais.anped.org.br/node/2021",
+          keywords: [],
+          type: "article",
+        }),
+      ]),
+    ),
+    fakeAdapter(
+      "scielo",
+      live([
+        publicationForSource("scielo", {
+          id: "scielo:2019",
+          doi: "10.1590/2019",
+          title: "Educação inclusiva: artigo de 2019",
+          year: 2019,
+          venue: null,
+          abstract: null,
+          keywords: ["educação inclusiva"],
+          type: "article",
+        }),
+        publicationForSource("scielo", {
+          id: "scielo:2024",
+          doi: "10.1590/2024",
+          title: "Educação inclusiva: artigo de 2024",
+          year: 2024,
+          venue: null,
+          abstract: null,
+          keywords: [],
+          type: "article",
+        }),
+      ]),
+    ),
+  ];
+}
+
+async function sortedIds(sort: "relevance" | "date" | "source" | "type") {
+  const response = await searchPublications(
+    makeCriteria({
+      query: "educação inclusiva",
+      sources: ["bdtd", "anped", "scielo"],
+      sort,
+    }),
+    {
+      adapters: sortingSources(),
+      fetchImpl: jsonFetch({}),
+      env: {},
+    },
+  );
+  return {
+    ids: response.results.map((publication) => publication.id),
+    metaSort: response.meta.sort,
+  };
+}
+
+describe("ordenação dos resultados", () => {
+  it("data coloca as publicações mais recentes primeiro e as sem ano no fim", async () => {
+    const { ids, metaSort } = await sortedIds("date");
+    expect(metaSort).toBe("date");
+    expect(ids).toEqual([
+      "scielo:2024",
+      "bdtd:2022",
+      "anped:2021",
+      "scielo:2019",
+      "bdtd:sem-ano",
+    ]);
+  });
+
+  it("fonte agrupa na ordem das fontes e mantém a aderência dentro do grupo", async () => {
+    const { ids, metaSort } = await sortedIds("source");
+    expect(metaSort).toBe("source");
+    expect(ids).toEqual([
+      "bdtd:2022",
+      "bdtd:sem-ano",
+      "anped:2021",
+      "scielo:2019",
+      "scielo:2024",
+    ]);
+  });
+
+  it("tipo coloca artigos de revista antes de teses e dissertações", async () => {
+    const { ids, metaSort } = await sortedIds("type");
+    expect(metaSort).toBe("type");
+    expect(ids).toEqual([
+      "scielo:2019",
+      "scielo:2024",
+      "anped:2021",
+      "bdtd:2022",
+      "bdtd:sem-ano",
+    ]);
+  });
+
+  it("relevância continua sendo o padrão", async () => {
+    const { ids, metaSort } = await sortedIds("relevance");
+    expect(metaSort).toBe("relevance");
+    expect(ids).toEqual([
+      "bdtd:2022",
+      "scielo:2019",
+      "scielo:2024",
+      "anped:2021",
+      "bdtd:sem-ano",
+    ]);
   });
 });

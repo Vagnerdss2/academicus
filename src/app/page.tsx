@@ -18,7 +18,7 @@ const PRECISION_STEPS = [
   {
     number: "03",
     title: "Ranking transparente",
-    text: "Título, palavras-chave e resumo têm pesos diferentes. Cada card mostra onde o termo apareceu e leva à fonte original.",
+    text: "Título, palavras-chave e resumo têm pesos diferentes. Ordene por aderência, data, fonte ou tipo de publicação e veja onde o termo apareceu em cada card.",
   },
 ] as const;
 

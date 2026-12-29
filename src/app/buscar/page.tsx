@@ -7,6 +7,7 @@ import { ResultCard } from "@/components/ResultCard";
 import { ResultsSkeleton } from "@/components/ResultsSkeleton";
 import { SearchBar } from "@/components/SearchBar";
 import { SourceReports } from "@/components/SourceReports";
+import { SORT_LABELS } from "@/lib/search/labels";
 import {
   criteriaToSearchParams,
   parseSearchCriteria,
@@ -14,7 +15,7 @@ import {
 } from "@/lib/search/params";
 import { parseQuery } from "@/lib/search/query";
 import { searchPublications } from "@/lib/search/service";
-import { SOURCE_IDS } from "@/lib/search/types";
+import { SOURCE_IDS, SORT_KEYS, type SortKey } from "@/lib/search/types";
 import { POPULAR_THEMES } from "@/lib/themes";
 
 export const metadata: Metadata = {
@@ -26,6 +27,27 @@ export const metadata: Metadata = {
 interface SearchPageProps {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }
+
+const ORDER_NOTES: Record<SortKey, { title: string; detail: string }> = {
+  relevance: {
+    title: "Ordenado por aderência ao tema.",
+    detail: "Título, palavras-chave e resumo têm pesos diferentes.",
+  },
+  date: {
+    title: "Ordenado por data.",
+    detail: "Publicações mais recentes primeiro; sem ano vão para o fim.",
+  },
+  source: {
+    title: "Ordenado por fonte.",
+    detail:
+      "Resultados da mesma fonte ficam juntos; dentro do grupo, maior aderência ao tema.",
+  },
+  type: {
+    title: "Ordenado por tipo de publicação.",
+    detail:
+      "Artigos de revista primeiro, depois teses e dissertações; dentro de cada tipo, maior aderência ao tema.",
+  },
+};
 
 function formatElapsed(milliseconds: number): string {
   if (milliseconds < 1000) {
@@ -91,7 +113,11 @@ async function SearchResults({ searchParams }: SearchPageProps) {
     yearTo: null,
     strict: true,
     sources: [...SOURCE_IDS],
+    sort: "relevance",
   }).toString()}`;
+  const sortHref = (sort: SortKey): string =>
+    `/buscar?${criteriaToSearchParams({ ...criteria, sort }).toString()}`;
+  const orderNote = ORDER_NOTES[criteria.sort];
 
   const liveSourceCount = response.sources.filter(
     (source) => source.state === "live",
@@ -182,12 +208,35 @@ async function SearchResults({ searchParams }: SearchPageProps) {
             </div>
           ) : (
             <>
-              <div className="results-order-note">
-                <span className="results-order-note__line" aria-hidden="true" />
-                <span>
-                  <strong>Ordenado por aderência ao tema.</strong> Título,
-                  palavras-chave e resumo têm pesos diferentes.
-                </span>
+              <div className="results-toolbar">
+                <div className="results-order-note">
+                  <span
+                    className="results-order-note__line"
+                    aria-hidden="true"
+                  />
+                  <span>
+                    <strong>{orderNote.title}</strong> {orderNote.detail}
+                  </span>
+                </div>
+                <nav className="results-sort" aria-label="Ordenar resultados">
+                  <span className="results-sort__label">Ordenar por</span>
+                  <div className="results-sort__options">
+                    {SORT_KEYS.map((sort) => (
+                      <Link
+                        key={sort}
+                        href={sortHref(sort)}
+                        className={`results-sort__option${
+                          criteria.sort === sort
+                            ? " results-sort__option--active"
+                            : ""
+                        }`}
+                        aria-current={criteria.sort === sort ? "true" : undefined}
+                      >
+                        {SORT_LABELS[sort]}
+                      </Link>
+                    ))}
+                  </div>
+                </nav>
               </div>
               <div className="results-list">
                 {response.results.map((publication) => (

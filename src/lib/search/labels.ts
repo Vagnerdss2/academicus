@@ -3,6 +3,7 @@ import type {
   MatchField,
   PublicationType,
   PublicationTypeFilter,
+  SortKey,
   SourceState,
 } from "./types";
 
@@ -15,6 +16,13 @@ export const TYPE_LABELS: Record<PublicationTypeFilter, string> = {
 export const PUBLICATION_TYPE_LABELS: Record<PublicationType, string> = {
   article: "Artigo de revista",
   thesis: "Tese ou dissertação",
+};
+
+export const SORT_LABELS: Record<SortKey, string> = {
+  relevance: "Aderência ao tema",
+  date: "Data",
+  source: "Fonte",
+  type: "Tipo de publicação",
 };
 
 export const MATCH_FIELD_LABELS: Record<MatchField, string> = {

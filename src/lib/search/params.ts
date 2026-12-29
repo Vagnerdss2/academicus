@@ -1,8 +1,10 @@
 import {
+  SORT_KEYS,
   SOURCE_IDS,
   isSourceId,
   type PublicationTypeFilter,
   type SearchCriteria,
+  type SortKey,
   type SourceId,
 } from "./types";
 import { unique } from "./normalize";
@@ -22,6 +24,12 @@ function sanitizeQuery(value: string | null): string {
 
 function parseType(value: string | null): PublicationTypeFilter {
   return value === "article" || value === "thesis" ? value : "all";
+}
+
+function parseSort(value: string | null): SortKey {
+  return value !== null && (SORT_KEYS as readonly string[]).includes(value)
+    ? (value as SortKey)
+    : "relevance";
 }
 
 function parseStrict(values: readonly string[]): boolean {
@@ -78,6 +86,7 @@ export function parseSearchCriteria(params: URLSearchParams): SearchCriteria {
     yearFrom,
     yearTo,
     strict,
+    sort: parseSort(params.get("sort")),
   };
 }
 
@@ -102,6 +111,9 @@ export function criteriaToSearchParams(criteria: SearchCriteria): URLSearchParam
   params.set("q", criteria.query);
   params.set("type", criteria.type);
   params.set("strict", criteria.strict ? "1" : "0");
+  if (criteria.sort !== "relevance") {
+    params.set("sort", criteria.sort);
+  }
 
   if (criteria.yearFrom !== null) {
     params.set("from", String(criteria.yearFrom));

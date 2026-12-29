@@ -40,6 +40,9 @@ export function FilterPanel({
 
       <form action="/buscar" method="get" key={formKey}>
         <input type="hidden" name="q" value={criteria.query} />
+        {criteria.sort !== "relevance" ? (
+          <input type="hidden" name="sort" value={criteria.sort} />
+        ) : null}
 
         <fieldset className="filter-group">
           <legend>Tipo de publicação</legend>
